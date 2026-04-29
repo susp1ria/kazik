@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>KAZIK</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jura:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --purple: #7c3aed;
+    --purple-light: #a855f7;
+    --purple-glow: rgba(124, 58, 237, 0.4);
+    --gold: #f59e0b;
+    --gold-light: #fcd34d;
+    --text: #e2d9f3;
+    --muted: #6b5b8a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Jura', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    animation: pulse 4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.7; }
+    50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+  }
+
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,58,237,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,58,237,0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 40px 24px 140px;
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .dice-logo {
+    width: 80px; height: 80px;
+    background: linear-gradient(135deg, var(--purple), #4c1d95);
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+    box-shadow: 0 0 40px var(--purple-glow), inset 0 1px 0 rgba(255,255,255,0.1);
+    animation: diceFloat 3s ease-in-out infinite;
+  }
+
+  @keyframes diceFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    33% { transform: translateY(-8px) rotate(3deg); }
+    66% { transform: translateY(-4px) rotate(-2deg); }
+  }
+
+  .title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    letter-spacing: 8px;
+    background: linear-gradient(135deg, #fff 0%, var(--purple-light) 50%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .user-card {
+    width: 100%;
+    background: linear-gradient(135deg, rgba(124,58,237,0.12), rgba(76,29,149,0.08));
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 16px;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    transform: translateY(20px);
+    animation: slideUp 0.6s ease 0.3s forwards;
+  }
+
+  @keyframes slideUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), var(--purple-light));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+    font-family: 'Bebas Neue', sans-serif;
+    flex-shrink: 0;
+    box-shadow: 0 0 16px var(--purple-glow);
+  }
+
+  .user-info { text-align: left; flex: 1; }
+  .user-name { font-size: 16px; font-weight: 700; color: #fff; letter-spacing: 1px; }
+  .user-handle { font-size: 12px; color: var(--muted); letter-spacing: 1px; margin-top: 2px; }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .stats {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    opacity: 0;
+    animation: slideUp 0.6s ease 0.5s forwards;
+  }
+
+  .stat-box {
+    flex: 1;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(124,58,237,0.2);
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--gold-light);
+  }
+
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(124,58,237,0.4), transparent);
+  }
+
+  .modes {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0;
+    animation: slideUp 0.6s ease 0.7s forwards;
+  }
+
+  .mode-chip {
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: rgba(124,58,237,0.15);
+    border: 1px solid rgba(124,58,237,0.25);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* Fallback кнопка — показывается если tg.MainButton недоступна */
+  #fallbackBtn {
+    display: none;
+    position: fixed;
+    bottom: 24px;
+    left: 24px; right: 24px;
+    padding: 18px;
+    background: linear-gradient(135deg, #7c3aed, #6d28d9);
+    border: none;
+    border-radius: 16px;
+    color: #fff;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    box-shadow: 0 0 30px rgba(124,58,237,0.5);
+    z-index: 100;
+    transition: transform 0.1s, opacity 0.1s;
+  }
+
+  #fallbackBtn:active {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
+
+  .corner {
+    position: fixed;
+    width: 60px; height: 60px;
+    opacity: 0.15;
+  }
+  .corner.tl { top: 20px; left: 20px; border-top: 2px solid var(--purple); border-left: 2px solid var(--purple); }
+  .corner.tr { top: 20px; right: 20px; border-top: 2px solid var(--purple); border-right: 2px solid var(--purple); }
+  .corner.bl { bottom: 100px; left: 20px; border-bottom: 2px solid var(--purple); border-left: 2px solid var(--purple); }
+  .corner.br { bottom: 100px; right: 20px; border-bottom: 2px solid var(--purple); border-right: 2px solid var(--purple); }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+
+<div class="container">
+  <div class="dice-logo">&#127922;</div>
+
+  <div>
+    <div class="title">KAZIK</div>
+    <div class="subtitle">crypto casino</div>
+  </div>
+
+  <div class="user-card">
+    <div class="avatar" id="avatar">?</div>
+    <div class="user-info">
+      <div class="user-name" id="displayName">Загрузка...</div>
+      <div class="user-handle" id="username">@...</div>
+    </div>
+    <div class="status-dot"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-box">
+      <div class="stat-value">x1.8</div>
+      <div class="stat-label">Выплата</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value">USDT</div>
+      <div class="stat-label">Валюта</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value">6</div>
+      <div class="stat-label">Режимов</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="modes">
+    <span class="mode-chip">В/М</span>
+    <span class="mode-chip">Чёт/Нечёт</span>
+    <span class="mode-chip">Сектор</span>
+    <span class="mode-chip">Угадай</span>
+    <span class="mode-chip">Дуэль</span>
+    <span class="mode-chip">Двойной</span>
+  </div>
+</div>
+
+<button id="fallbackBtn" onclick="sendToBot()">ВОЙТИ В КАЗИНО</button>
+
+<script>
+  var tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+
+  var user = null;
+  try {
+    user = tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+  } catch(e) {}
+
+  // Заполняем данные пользователя
+  var avatarEl = document.getElementById('avatar');
+  var displayNameEl = document.getElementById('displayName');
+  var usernameEl = document.getElementById('username');
+
+  if (user) {
+    var firstName = user.first_name || '';
+    var lastName = user.last_name || '';
+    var fullName = [firstName, lastName].filter(Boolean).join(' ');
+    var handle = user.username ? '@' + user.username : 'ID: ' + user.id;
+
+    displayNameEl.textContent = fullName || handle;
+    usernameEl.textContent = handle;
+    avatarEl.textContent = (firstName.charAt(0) || '?').toUpperCase();
+  } else {
+    displayNameEl.textContent = 'Игрок';
+    usernameEl.textContent = '@username';
+    avatarEl.textContent = 'И';
+  }
+
+  // Функция отправки данных боту
+  function sendToBot() {
+    var username = '';
+    if (user && user.username) {
+      username = user.username;
+    } else if (user && user.id) {
+      username = String(user.id);
+    } else {
+      username = 'unknown';
+    }
+
+    try {
+      tg.sendData(username);
+    } catch(e) {
+      console.error('sendData failed:', e);
+      alert('Ошибка отправки: ' + e.message);
+    }
+  }
+
+  // Инициализация кнопки Telegram
+  // Пробуем BottomButton (новый API), потом MainButton (старый API)
+  var mainBtn = null;
+
+  try {
+    if (tg.BottomButton && typeof tg.BottomButton.show === 'function') {
+      mainBtn = tg.BottomButton;
+    } else if (tg.MainButton && typeof tg.MainButton.show === 'function') {
+      mainBtn = tg.MainButton;
+    }
+  } catch(e) {
+    console.warn('Ошибка при получении кнопки:', e);
+  }
+
+  if (mainBtn) {
+    try {
+      if (typeof mainBtn.setParams === 'function') {
+        mainBtn.setParams({
+          text: 'ВОЙТИ В КАЗИНО',
+          color: '#7c3aed',
+          text_color: '#ffffff',
+          is_active: true,
+          is_visible: true
+        });
+      } else {
+        mainBtn.setText('ВОЙТИ В КАЗИНО');
+        try { mainBtn.color = '#7c3aed'; } catch(e) {}
+        try { mainBtn.textColor = '#ffffff'; } catch(e) {}
+      }
+
+      mainBtn.onClick(sendToBot);
+      mainBtn.show();
+      console.log('Telegram кнопка инициализирована');
+    } catch(e) {
+      console.warn('Ошибка инициализации кнопки, показываем fallback:', e);
+      mainBtn = null;
+    }
+  }
+
+  // Если Telegram кнопка не сработала — показываем HTML кнопку
+  if (!mainBtn) {
+    document.getElementById('fallbackBtn').style.display = 'block';
+  }
+</script>
+</body>
+</html>
